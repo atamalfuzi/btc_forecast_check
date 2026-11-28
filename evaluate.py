@@ -96,10 +96,10 @@ def direction_scores(f):
         raw = f[col] > (0.5 if col == "gbm_p" else 0)
         p = f[f"cal_{col}"]
         hit, brier = (p > 0.5).eq(f.up.astype(bool)).astype(float), (p - f.up) ** 2
+        brier_dm, brier_p = dm_test(brier, base_brier)
         rows.append(dict(model=label, days=len(f), accuracy=raw.eq(f.up.astype(bool)).mean() * 100, calibrated_accuracy=hit.mean() * 100,
                          auc=roc_auc_score(f.up, f[col]), brier=brier.mean(),
-                         hit_p=dm_test(1 - hit, 1 - base_hit)[1], brier_dm=dm_test(brier, base_brier)[0],
-                         brier_p=dm_test(brier, base_brier)[1]))
+                         hit_p=dm_test(1 - hit, 1 - base_hit)[1], brier_dm=brier_dm, brier_p=brier_p))
     return pd.DataFrame(rows)
 
 

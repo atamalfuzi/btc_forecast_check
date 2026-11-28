@@ -15,6 +15,8 @@ FIRST_FORECAST = "2016-01-10"  # one year of training after the sample starts
 STEP = 21  # days between refits; forecasts in between use today's features with the last fitted parameters
 ROLLING = 730  # days of training in the rolling-window check
 ORDER = (4, 1, 1)  # the paper's first ARIMA
+# Settings are fixed in advance and not tuned, so nothing here was chosen by looking at the scored period.
+GBM_SETTINGS = dict(max_depth=3, learning_rate=0.05, max_iter=200, min_samples_leaf=50, random_state=0)
 
 
 def features(df):
@@ -72,15 +74,6 @@ def logit():
     return make_pipeline(StandardScaler(), LogisticRegression())
 
 
-# Settings are fixed in advance and not tuned, so nothing here was chosen by looking at the scored period.
-def gbm():
-    return HistGradientBoostingRegressor(max_depth=3, learning_rate=0.05, max_iter=200, min_samples_leaf=50, random_state=0)
-
-
-def gbm_direction():
-    return HistGradientBoostingClassifier(max_depth=3, learning_rate=0.05, max_iter=200, min_samples_leaf=50, random_state=0)
-
-
 def build(df, first, step=STEP, window=None):
     """All models' forecasts, one row per forecast day. r_next is blank on the last row until the next close."""
     X = features(df).dropna()
@@ -92,9 +85,9 @@ def build(df, first, step=STEP, window=None):
         "r_next": y,
         "arima": arima_forecasts(df.close, **args),
         "ols": walk_forward(X, y, ols, **args),
-        "gbm": walk_forward(X, y, gbm, **args),
+        "gbm": walk_forward(X, y, lambda: HistGradientBoostingRegressor(**GBM_SETTINGS), **args),
         "logit_p": walk_forward(X, up, logit, proba=True, **args),
-        "gbm_p": walk_forward(X, up, gbm_direction, proba=True, **args),
+        "gbm_p": walk_forward(X, up, lambda: HistGradientBoostingClassifier(**GBM_SETTINGS), proba=True, **args),
     })
     return out.iloc[first:]
 
